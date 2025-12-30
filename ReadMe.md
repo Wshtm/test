@@ -1,75 +1,86 @@
 flowchart TB
-    %% ========== 数据准备阶段 ==========
-    subgraph A["📄 文档处理与知识构建"]
-        A1["📂 Markdown 文档<br/>文件结构 + 符号分块"]
-        A2["🧠 DeepSeek v3<br/>内容整合 & 去重"]
-        A3["🧩 LangChain Schema<br/>结构化节点"]
-        A4["🕸️ Neo4j<br/>节点图存储"]
-        A5["🧠 社区划分<br/>(Community Detection)"]
-        A6["📇 图索引构建"]
-        A7["🧮 BGE-M3<br/>节点向量化"]
-        A8["📦 Milvus<br/>向量存储"]
-    end
 
-    %% ========== 查询阶段 ==========
-    subgraph B["🔍 查询与检索阶段"]
-        B1["❓ 用户问题"]
-        B2["⚙️ 查询解析"]
-        B3["🔀 检索模式判断<br/>(局部 / 全局)"]
-    end
+%% =========================
+%% 离线阶段：知识构建
+%% =========================
+subgraph OFFLINE["🧱 Offline Knowledge Construction"]
+    direction TB
 
-    %% ========== 局部检索 ==========
-    subgraph C["📌 局部检索模式"]
-        C1["📊 BM25 关键词检索"]
-        C2["📐 语义相似度检索<br/>(Milvus)"]
-        C3["⚖️ 混合检索融合"]
-        C4["🧠 相关节点"]
-        C5["🔗 节点邻居"]
-        C6["🏘️ 所属社区信息"]
-    end
+    A1["📄 Markdown 文档<br/>文件结构 + 符号"]
+    A2["✂️ 文档分块<br/>(Structure-aware Chunking)"]
+    A3["🧠 DeepSeek v3<br/>整合 · 去重 · 归并"]
+    A4["🧩 LangChain Schema<br/>结构化节点"]
 
-    %% ========== 全局检索 ==========
-    subgraph D["🌍 全局检索模式"]
-        D1["📊 BM25 + 向量检索"]
-        D2["🏘️ Top-K 社区召回"]
-        D3["🧠 DeepSeek v3<br/>社区级摘要"]
-    end
+    A5["🕸️ Neo4j 图数据库<br/>节点 / 边 / 元数据"]
+    A6["🏘️ 社区划分<br/>(Community Detection)"]
+    A7["📇 图索引构建"]
 
-    %% ========== 回答生成 ==========
-    subgraph E["✍️ 回答生成"]
-        E1["🧠 检索信息汇总"]
-        E2["🧩 Prompt 工程<br/>任务描述 / 正反例"]
-        E3["🧠 DeepSeek v3<br/>最终回答生成"]
-    end
+    A8["🧮 BGE-M3<br/>节点文本向量化"]
+    A9["📦 Milvus<br/>向量数据库"]
 
-    %% ========== 流向 ==========
     A1 --> A2 --> A3 --> A4
-    A4 --> A5 --> A6
-    A3 --> A7 --> A8
+    A4 --> A5 --> A6 --> A7
+    A4 --> A8 --> A9
+end
 
-    B1 --> B2 --> B3
-    B3 -->|局部| C1
-    B3 -->|全局| D1
+%% =========================
+%% 在线阶段：检索与生成
+%% =========================
+subgraph ONLINE["⚡ Online Retrieval & Generation"]
+    direction TB
 
-    C1 --> C3
-    C2 --> C3
-    C3 --> C4 --> C5 --> C6 --> E1
+    Q1["❓ 用户问题"]
+    Q2["⚙️ 查询解析"]
+    Q3{"🔀 检索模式选择"}
 
-    D1 --> D2 --> D3 --> E1
+    %% 局部检索
+    subgraph LOCAL["📌 局部检索模式"]
+        L1["📊 BM25 关键词检索"]
+        L2["📐 语义相似度检索<br/>(Milvus)"]
+        L3["⚖️ 混合检索融合"]
+        L4["🧠 相关节点"]
+        L5["🔗 节点邻居"]
+        L6["🏘️ 所属社区信息"]
+    end
 
-    E1 --> E2 --> E3
+    %% 全局检索
+    subgraph GLOBAL["🌍 全局检索模式"]
+        G1["📊 混合检索"]
+        G2["🏘️ Top-K 社区召回"]
+        G3["🧠 DeepSeek v3<br/>社区级摘要"]
+    end
 
-    %% ========== 样式 ==========
-    classDef data fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
-    classDef model fill:#E8F5E9,stroke:#43A047,stroke-width:2px
-    classDef graph fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px
-    classDef vector fill:#F3E5F5,stroke:#8E24AA,stroke-width:2px
-    classDef query fill:#FCE4EC,stroke:#D81B60,stroke-width:2px
-    classDef output fill:#E0F2F1,stroke:#00897B,stroke-width:2px
+    %% 回答生成
+    R1["🧠 检索信息汇总"]
+    R2["🧩 Prompt 工程<br/>任务描述 · 正反示例"]
+    R3["🧠 DeepSeek v3<br/>最终回答生成"]
 
-    class A1,A3 data
-    class A2,A7,D3,E3 model
-    class A4,A5,A6,C5,C6 graph
-    class A8,C2 vector
-    class B1,B2,B3,C1,D1 query
-    class E1,E2 output
+    Q1 --> Q2 --> Q3
+    Q3 -->|局部| L1
+    Q3 -->|全局| G1
+
+    L1 --> L3
+    L2 --> L3
+    L3 --> L4 --> L5 --> L6 --> R1
+
+    G1 --> G2 --> G3 --> R1
+
+    R1 --> R2 --> R3
+end
+
+%% =========================
+%% 样式定义（颜色）
+%% =========================
+classDef doc fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px
+classDef llm fill:#E8F5E9,stroke:#43A047,stroke-width:2px
+classDef graph fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px
+classDef vector fill:#F3E5F5,stroke:#8E24AA,stroke-width:2px
+classDef query fill:#FCE4EC,stroke:#D81B60,stroke-width:2px
+classDef output fill:#E0F2F1,stroke:#00897B,stroke-width:2px
+
+class A1,A2,A4 doc
+class A3,A8,G3,R3 llm
+class A5,A6,A7,L5,L6 graph
+class A9,L2 vector
+class Q1,Q2,Q3,L1,G1 query
+class R1,R2 output
